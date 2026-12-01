@@ -10,6 +10,7 @@ The branch `release`, the default, is upstream's `release` with these files:
 - `swift/include/module.modulemap`: the module `LZ4`, which exposes only `lib/lz4.h` and `lib/lz4hc.h`.
 - `.gitignore`: SwiftPM's `.build/` and `.swiftpm/`.
 - `README.md`: in place of upstream's, says what the fork is.
+- `.github/workflows/upstream-release.yml`: every day, opens an issue when LZ4 has published a release whose version the fork hasn't tagged yet.
 - `FORK-INFO.md`: this file.
 
 ## Versions
@@ -30,6 +31,8 @@ The fork's versions are tags without a `v`, made from upstream's version:
 So the fork can release a fix between two of upstream's releases, and a package that depends on it with `from:` gets both the fixes and upstream's new releases of the same major. Every version is above upstream's tags of the same major (`v1.12.0` reads as 1.12.0, below 1.11001.0), which have no `Package.swift`, so SwiftPM never picks those.
 
 ## Updating to a release of upstream
+
+The workflow `Upstream release` opens an issue for each new release of LZ4, with these steps.
 
 1. Fetch upstream's tags and merge the release into `release`, for example `git merge v1.11.2`. When upstream changed its `README.md`, the merge conflicts there: keep the fork's.
 2. Tag the merge with the fork's version, `1.11002.0`, and push the branch and that tag only.

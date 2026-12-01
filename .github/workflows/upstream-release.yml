@@ -1,0 +1,64 @@
+# The fork's own: opens an issue when LZ4 publishes a release that the fork hasn't got a version of yet, as
+# FORK-INFO.md numbers them (v1.11.2 is 1.11002.0).
+
+name: Upstream release
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare upstream's latest release with the fork's tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          release=$(gh api repos/lz4/lz4/releases/latest --jq .tag_name)
+          if [[ ! $release =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Upstream's latest release, $release, isn't a version of the form vX.Y.Z."
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]}
+          minor=$((10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          version="$major.$minor.0"
+          echo "Upstream's latest release is $release, the fork's $version."
+
+          if gh api "repos/$REPOSITORY/git/ref/tags/$version" --silent 2>/dev/null; then
+            echo "The fork has $version."
+            exit 0
+          fi
+
+          title="LZ4 $release: release $version"
+          if [[ -n $(gh issue list -R "$REPOSITORY" --state all --search "\"$title\" in:title" --json number --jq '.[].number') ]]; then
+            echo "An issue for $release already exists."
+            exit 0
+          fi
+
+          gh issue create -R "$REPOSITORY" --title "$title" --body "$(cat <<EOF
+          LZ4 published [$release](https://github.com/lz4/lz4/releases/tag/$release), and the fork hasn't got the tag \`$version\` yet.
+
+          As [FORK-INFO.md](https://github.com/$REPOSITORY/blob/release/FORK-INFO.md) says:
+
+          1. Fetch upstream's tags and merge the release into \`release\`: \`git merge $release\`. If \`README.md\` conflicts, keep the fork's.
+          2. Tag the merge \`$version\`, and push the branch and that tag only.
+          EOF
+          )"
+
+      # GitHub turns off a public repository's scheduled workflows after 60 days without activity, and LZ4's releases
+      # are further apart. Enabling the workflow again on each run keeps it on.
+      - name: Keep the schedule on
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh api -X PUT "repos/$REPOSITORY/actions/workflows/upstream-release.yml/enable"
