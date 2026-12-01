@@ -1,0 +1,6 @@
+// The Swift package's LZ4 module: the block format and the high-compression compressor.
+module LZ4 {
+    header "../../lib/lz4.h"
+    header "../../lib/lz4hc.h"
+    export *
+}
