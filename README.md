@@ -1,129 +1,23 @@
-LZ4 - Extremely fast compression
-================================
+# LZ4 for Swift
 
-LZ4 is a lossless compression algorithm,
-providing compression speed > 500 MB/s per core,
-scalable with multi-core CPUs.
-It features an extremely fast decoder,
-with speed in multiple GB/s per core,
-typically reaching RAM speed limits on multi-core systems.
+This is [SwiftDiv](https://github.com/SwiftDiv)'s fork of [LZ4](https://github.com/lz4/lz4), Yann Collet's lossless compression library, which adds a Swift package to it. The library's files are unchanged.
 
-Compression speed can be tuned dynamically, by selecting an "acceleration" factor
-which trades compression ratio for faster speed.
-On the other end, a high compression derivative, LZ4_HC, is also provided,
-trading CPU time for improved compression ratio.
-All versions feature the same decompression speed.
+The package has the library `LZ4`, with LZ4's block format and its high-compression compressor (`lib/lz4.c` and `lib/lz4hc.c`), for macOS, Windows and Linux. Add it to a package with:
 
-LZ4 is also compatible with [dictionary compression](https://github.com/facebook/zstd#the-case-for-small-data-compression),
-both at [API](lib/lz4frame.h) and [CLI](programs/lz4.1.md#operation-modifiers) (`-D`) levels.
-It can ingest any input file as dictionary, though only the final 64 KB are used.
-This capability can be combined with the [Zstandard Dictionary Builder](https://github.com/facebook/zstd/blob/dev/programs/zstd.1.md#dictionary-builder),
-in order to drastically improve compression performance on small files.
-
-The LZ4 library is provided as open-source software using the BSD 2-Clause license.
-The `lz4` command line utility is provided under the GPL-2.0-or-later license.
-
-
-Benchmarks
--------------------------
-
-The benchmark uses [lzbench] v2.4.1, from @inikep
-compiled with GCC v13.3.0 on Linux 64-bits (Ubuntu 24.04).
-The reference system uses a Core i7-9700K CPU.
-Benchmark evaluates the compression of reference [Silesia Corpus]
-in single-thread mode.
-
-[lzbench]: https://github.com/inikep/lzbench
-[Silesia Corpus]: https://sun.aei.polsl.pl/~sdeor/index.php?page=silesia
-
-|  Compressor             | Factor  | Compression | Decompression |
-|  ----------             | -----   | ----------- | ------------- |
-|  memcpy                 |  1.000  | 13700 MB/s  |  13700 MB/s   |
-|**LZ4 default (v1.11.0)**|**2.112**| **770 MB/s**| **4950 MB/s** |
-|  LZO 2.10 -1            |  2.108  |   660 MB/s  |    800 MB/s   |
-|  QuickLZ 1.5.1b7 -1     |  2.238  |   580 MB/s  |    780 MB/s   |
-|  Snappy 1.3.1           |  2.090  |   520 MB/s  |   1350 MB/s   |
-| [Zstandard] 1.5.7 -1    |  2.896  |   510 MB/s  |   1570 MB/s   |
-|  LZF v3.6               |  2.073  |   375 MB/s  |    920 MB/s   |
-|  zlib-ng 2.3.3 -1       |  2.252  |   250 MB/s  |    555 MB/s   |     
-| [zlib] deflate 1.3.2 -1 |  2.743  |   110 MB/s  |    410 MB/s   |
-|**LZ4 HC -9 (v1.11.0)**  |**2.717**|    40 MB/s  | **4800 MB/s** |
-| [zlib] deflate 1.3.2 -6 |  3.106  |    36 MB/s  |    430 MB/s   |
-
-[zlib]: https://www.zlib.net/
-[Zstandard]: https://facebook.github.io/zstd/
-
-
-Installation
--------------------------
-
-```
-make
-make install     # this command may require root permissions
+```swift
+.package(url: "https://github.com/SwiftDiv/lz4.git", from: "1.11001.0"),
 ```
 
-LZ4's `Makefile` supports standard [Makefile conventions],
-including [staged installs], [redirection], or [command redefinition].
-It is compatible with parallel builds (`-j#`).
+and the product to a target:
 
-[Makefile conventions]: https://www.gnu.org/prep/standards/html_node/Makefile-Conventions.html
-[staged installs]: https://www.gnu.org/prep/standards/html_node/DESTDIR.html
-[redirection]: https://www.gnu.org/prep/standards/html_node/Directory-Variables.html
-[command redefinition]: https://www.gnu.org/prep/standards/html_node/Utilities-in-Makefiles.html
+```swift
+.product(name: "LZ4", package: "lz4"),
+```
 
-Alternative build systems (CMake, Meson, Visual Studio) are provided in [build/](build/).
+Then `import LZ4` gives LZ4's C functions, such as `LZ4_compress_HC` and `LZ4_decompress_safe`.
 
-### Building LZ4 - Using vcpkg
+[FORK-INFO.md](FORK-INFO.md) says what the fork changes, how its versions are numbered from LZ4's, and how it's updated. For LZ4 itself, its documentation and its command-line tool, see [upstream's repository](https://github.com/lz4/lz4).
 
-You can download and install LZ4 using the [vcpkg](https://github.com/Microsoft/vcpkg) dependency manager:
+## Licence
 
-    git clone https://github.com/Microsoft/vcpkg.git
-    cd vcpkg
-    ./bootstrap-vcpkg.sh
-    ./vcpkg integrate install
-    ./vcpkg install lz4
-
-The LZ4 port in vcpkg is kept up to date by Microsoft team members and community contributors. If the version is out of date, please [create an issue or pull request](https://github.com/Microsoft/vcpkg) on the vcpkg repository.
-
-Documentation
--------------------------
-
-The raw LZ4 block compression format is detailed within [lz4_Block_format].
-
-Arbitrarily long files or data streams are compressed using multiple blocks,
-for streaming requirements. These blocks are organized into a frame,
-defined in [lz4_Frame_format].
-Interoperable versions of LZ4 must also respect the frame format.
-
-The library API is documented in its headers:
-[lz4.h] (block API), [lz4hc.h] (high compression) and [lz4frame.h] (frame API).
-
-[lz4_Block_format]: doc/lz4_Block_format.md
-[lz4_Frame_format]: doc/lz4_Frame_format.md
-[lz4.h]: lib/lz4.h
-[lz4hc.h]: lib/lz4hc.h
-[lz4frame.h]: lib/lz4frame.h
-
-
-Other source versions
--------------------------
-
-Beyond the C reference source,
-many contributors have created versions of lz4 in multiple languages
-(Java, C#, Python, Perl, Ruby, etc.).
-A list of known source ports is maintained on the [LZ4 Homepage].
-
-[LZ4 Homepage]: https://lz4.org
-
-### Packaging status
-
-Most distributions are bundled with a package manager
-which allows easy installation of both the `liblz4` library
-and the `lz4` command line interface.
-
-[![Packaging status](https://repology.org/badge/vertical-allrepos/lz4.svg?columns=4&exclude_unsupported=1)](https://repology.org/project/lz4/versions)
-
-
-### Special Thanks
-
-- Takayuki Matsuoka, aka @t-mat, for exceptional first-class support throughout the lifetime of this project
+The library, in `lib`, is under the BSD 2-Clause License, in [lib/LICENSE](lib/LICENSE). The rest of the repository is under the GPL-2.0-or-later, as [LICENSE](LICENSE) says; the Swift package builds only the library.
